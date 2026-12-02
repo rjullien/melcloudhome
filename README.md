@@ -16,6 +16,8 @@ This fork merges upstream v2.6.3 and retains its per-unit connection, standby, c
 
 **Heat pump flow and return temperatures keep updating.** On some heat pumps, the flow and return temperature sensors could stop updating for hours while the heat pump was running. The timing of a heat pump's readings can drift through the day. While the readings landed exactly on the minute, the integration mistook them for filler points that MELCloud adds to its charts and ignored them. Outdoor temperature on heat pumps and air conditioners uses the same check and gets the same fix. Reported and tested by Pipazoid in [#394](https://github.com/andrew-blake/melcloudhome/issues/394).
 
+**Outdoor temperature on air-to-air units updates again.** On 30 November 2026 MELCloud changed the report this temperature is read from. The sensor stopped updating, then showed `unknown` once Home Assistant restarted ([#423](https://github.com/andrew-blake/melcloudhome/issues/423)). An idle unit's reading can be from the previous day. The `last_reading` attribute shows when it was taken.
+
 See [CHANGELOG.md](CHANGELOG.md) for full history.
 
 ## Features
