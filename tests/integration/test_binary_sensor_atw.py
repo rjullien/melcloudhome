@@ -90,7 +90,9 @@ async def test_atw_connection_state_updates_when_unit_disconnects(
     )
     _, mock_client = await setup_atw_integration_custom(hass, mock_context)
 
-    connection_sensor_id = "binary_sensor.melcloudhome_0efc_9abc_connection_state"
+    connection_sensor_id = entity_id_for(
+        hass, ("binary_sensor", "0efc1234-5678-9abc-def0-123456789abc_connection_state")
+    )
     assert hass.states.get(connection_sensor_id).state == STATE_ON
 
     disconnected = create_mock_atw_unit(

@@ -344,7 +344,7 @@ async def test_hvac_action_auto_standby_is_preheating(hass: HomeAssistant) -> No
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get(_CLIMATE_ENTITY)
+    state = hass.states.get(entity_id_for(hass, _CLIMATE_ENTITY))
     assert state is not None
     assert state.attributes["hvac_action"] == HVACAction.PREHEATING
     assert state.attributes["in_standby_mode"] is True
@@ -364,7 +364,7 @@ async def test_hvac_action_auto_heating_temps_is_idle(hass: HomeAssistant) -> No
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get(_CLIMATE_ENTITY)
+    state = hass.states.get(entity_id_for(hass, _CLIMATE_ENTITY))
     assert state is not None
     assert state.attributes["hvac_action"] == HVACAction.IDLE
     assert state.attributes["in_standby_mode"] is False
@@ -384,7 +384,7 @@ async def test_hvac_action_auto_cooling_temps_is_idle(hass: HomeAssistant) -> No
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get(_CLIMATE_ENTITY)
+    state = hass.states.get(entity_id_for(hass, _CLIMATE_ENTITY))
     assert state is not None
     assert state.attributes["hvac_action"] == HVACAction.IDLE
 

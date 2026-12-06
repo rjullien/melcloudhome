@@ -535,9 +535,26 @@ async def test_vane_and_error_code_sensors(hass: HomeAssistant) -> None:
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    vertical = hass.states.get("sensor.melcloudhome_a1b2_9abc_vertical_vane")
-    horizontal = hass.states.get("sensor.melcloudhome_a1b2_9abc_horizontal_vane")
-    error_code = hass.states.get("sensor.melcloudhome_a1b2_9abc_error_code")
+    vertical = hass.states.get(
+        entity_id_for(
+            hass,
+            ("sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_vane_vertical_direction"),
+        )
+    )
+    horizontal = hass.states.get(
+        entity_id_for(
+            hass,
+            (
+                "sensor",
+                "a1b2c3d4-5678-9abc-def0-123456789abc_vane_horizontal_direction",
+            ),
+        )
+    )
+    error_code = hass.states.get(
+        entity_id_for(
+            hass, ("sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_code")
+        )
+    )
     assert vertical is not None and vertical.state == "Swing"
     assert horizontal is not None and horizontal.state == "LeftCentre"
     assert error_code is not None and error_code.state == "E6"
@@ -554,6 +571,10 @@ async def test_error_code_sensor_reports_none_when_empty(
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get("sensor.melcloudhome_a1b2_9abc_error_code")
+    state = hass.states.get(
+        entity_id_for(
+            hass, ("sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_code")
+        )
+    )
     assert state is not None
     assert state.state == "none"

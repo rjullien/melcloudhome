@@ -15,11 +15,15 @@ from .conftest import (
     create_mock_ata_building,
     create_mock_ata_unit,
     create_mock_ata_user_context,
+    entity_id_for,
     setup_ata_integration_custom,
     wire_connected_ws,
 )
 
-CONNECTION_ENTITY = "binary_sensor.melcloudhome_a1b2_9abc_connection_state"
+CONNECTION_ENTITY = (
+    "binary_sensor",
+    "a1b2c3d4-5678-9abc-def0-123456789abc_connection_state",
+)
 EVENT_TIME = "2026-10-05T16:32:23+00:00"
 
 
@@ -52,7 +56,7 @@ async def test_ws_communication_updates_connection_state_and_timestamp(
         ),
     )
 
-    state = hass.states.get(CONNECTION_ENTITY)
+    state = hass.states.get(entity_id_for(hass, CONNECTION_ENTITY))
     assert state is not None
     assert state.state == (STATE_ON if connected else STATE_OFF)
     timestamp_key = (
@@ -76,14 +80,14 @@ async def test_rest_wins_after_two_disagreeing_refreshes_and_logs_once(
             client, [_communication_frame(False)]
         ),
     )
-    state = hass.states.get(CONNECTION_ENTITY)
+    state = hass.states.get(entity_id_for(hass, CONNECTION_ENTITY))
     assert state is not None
     assert state.state == STATE_OFF
 
     for expected in (STATE_OFF, STATE_ON, STATE_ON):
         await hass.services.async_call(DOMAIN, "force_refresh", {}, blocking=True)
         await hass.async_block_till_done()
-        state = hass.states.get(CONNECTION_ENTITY)
+        state = hass.states.get(entity_id_for(hass, CONNECTION_ENTITY))
         assert state is not None
         assert state.state == expected
         assert state.attributes["last_communication_lost"] == EVENT_TIME

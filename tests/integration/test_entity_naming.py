@@ -42,14 +42,19 @@ ATW_SERIAL = "melcloudhome_0efc_9abc"
 _ACCOUNT = {("binary_sensor", "MELCloud Home", "Real-time updates")}
 
 _ATA = _ACCOUNT | {
+    ("binary_sensor", "Test Unit", "Cloud schedule active"),
     ("binary_sensor", "Test Unit", "Connection state"),
     ("binary_sensor", "Test Unit", "Error state"),
+    ("binary_sensor", "Test Unit", "Standby"),
     # Main feature: no name of its own, it takes the device name (Bronze rule).
     ("climate", "Test Unit", None),
     ("fan", "Test Unit", "A/C fan"),
     ("sensor", "Test Unit", "Actual fan speed"),
+    ("sensor", "Test Unit", "Error code"),
+    ("sensor", "Test Unit", "Horizontal vane"),
     ("sensor", "Test Unit", "Outdoor temperature"),
     ("sensor", "Test Unit", "Room temperature"),
+    ("sensor", "Test Unit", "Vertical vane"),
     ("sensor", "Test Unit", "WiFi signal"),
 }
 
