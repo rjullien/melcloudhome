@@ -14,6 +14,16 @@ This fork uses `X.Y.Z.N`: `X.Y.Z` is the upstream release and `N` is the fork re
 
 Releases follow GitHub Flow with branch protection. All changes must go through pull requests.
 
+### Before any release: test the next Home Assistant beta
+
+A Home Assistant release can deprecate or break something this integration uses: 2026.11 deprecated the temperature APIs the climate and water heater entities used (#400), which v2.6.4 fixed. PR checks only test the newest stable HA, because Dependabot doesn't bump `ci/latest-ha/requirements.txt` to betas. The weekly `HA Beta` workflow (`.github/workflows/ha-beta.yml`) runs the integration suite on the newest beta of the next HA version every Thursday, and GitHub emails you when it fails. Before a standard, beta or graduation release, check its latest run is green, or run the same test locally against the newest beta on PyPI:
+
+```bash
+make test-integration HA=2026.12.0b2
+```
+
+The deprecation guard in `tests/integration/conftest.py` fails the run if that HA logs a deprecation for this integration. If it fails, fix the deprecation before you release, or put the fix in this release. If no beta is out yet, skip this check.
+
 ### Step-by-Step Process
 
 ```bash
@@ -45,7 +55,7 @@ git commit -m "chore: prepare v1.3.4 release"
 git push -u origin chore/release-v1.3.4
 
 # 7. Create and merge release PR
-gh pr create --title "Release v1.3.4" --body "Prepare v1.3.4 release"
+gh pr create --title "Release v1.3.4" --body-file /tmp/release-pr.md  # see "Release PR body" below
 gh pr merge <pr-number> --squash  # or merge via GitHub UI
 
 # 8. Create and push release tag (on main after PR merged)
@@ -54,6 +64,30 @@ git pull
 make release         # Creates tag and validates CHANGELOG
 git push --tags      # Triggers automated GitHub release workflow
 ```
+
+### Release PR body
+
+A release PR's diff is the CHANGELOG and README prose the maintainer already approved, so its body stays minimal. Stable, beta and graduation PRs all use this template in place of the `pr-body` skill. Write it to a file outside the repo, such as `/tmp/release-pr.md`, and pass it with `--body-file`:
+
+```markdown
+## Summary
+
+Prepares v2.6.4: CHANGELOG entries and a README "What's New" paragraph for #400 (#401) and #404 (#406), GitHub releases titled with the tag, and Marketplace install and upgrade steps in the README and `docs/release-process.md`.
+
+## AI Disclosure
+
+- [ ] No AI/agent tooling was used
+- [x] AI/agent tooling assisted; I reviewed and ran the change myself before submitting
+
+## Testing
+
+- [x] `manifest.json`, the README "What's New" heading and the CHANGELOG entry all read 2.6.4, the base version the release workflow checks the tag against.
+```
+
+- **Summary:** one sentence, "Prepares vX.Y.Z: …", naming what it covers by issue with the fixing PR in brackets. Other commits on the release branch (a workflow fix, docs) go after the colon in the same sentence. Add "Stacked on #N." when the branch is stacked.
+- **AI Disclosure:** the maintainer ticks the box that is true before opening.
+- **Testing:** the one version-consistency box. Check it before ticking: `manifest.json`, the README "What's New" heading and the CHANGELOG heading must all read the base version.
+- **Leave out:** restated CHANGELOG entries, instructions (tag after merge), CI results, and boxes for the release workflow or `make pre-commit`.
 
 ### Automated GitHub Release Workflow
 
@@ -66,10 +100,10 @@ When you push a tag (e.g., `v1.3.4` or `v1.3.4-beta.1`), GitHub Actions automati
 2. **Tests** - Runs the full test suite (format, lint, type-check, API tests, HA integration tests)
 3. **Extracts release notes** - Parses CHANGELOG.md to extract notes for this version
 4. **Detects pre-release** - Tags with `-alpha.N` / `-beta.N` / `-rc.N` are marked as pre-release
-5. **Creates GitHub release** - Publishes release with extracted notes
+5. **Creates GitHub release** - Publishes the release with the tag as its title (without one, Home Assistant's update dialog shows "None") and the extracted notes
 6. **Fails if** - Version mismatch (manifest/README/CHANGELOG), missing CHANGELOG entry, or any test failures
 
-The release appears at <https://github.com/andrew-blake/melcloudhome/releases>. Pre-releases are only visible to HACS users who have enabled the "Show beta versions" switch.
+The release appears at <https://github.com/andrew-blake/melcloudhome/releases>.
 
 ---
 
@@ -115,7 +149,7 @@ Config entry version bumps, schema migrations, or other changes that are transpa
 
 ## Beta Release Process
 
-Beta releases let HACS users opt in to pre-release testing via the "Show beta versions" switch.
+Beta releases let users opt in to pre-release testing by picking a pre-release version: **Install another version** in Marketplace (Home Assistant 2026.11 and later) or **Need a different version?** in HACS (2026.10 and earlier).
 
 ### When to Use Beta Releases
 
@@ -138,12 +172,12 @@ Beta releases let HACS users opt in to pre-release testing via the "Show beta ve
 
 **This is the part that trips people up.** Look at past releases for the pattern:
 
-| Artifact | Value |
-|---|---|
-| `manifest.json` version | `"2.3.1"` (base version, **no suffix**) |
-| `CHANGELOG.md` heading | `## [2.3.1] - YYYY-MM-DD` (base version, **no suffix**) |
-| `README.md` "What's New" | `## What's New in v2.3.1` (base version) |
-| Git tag | `v2.3.1-beta.1` (**beta suffix lives only on the tag**) |
+| Artifact                 | Value                                                   |
+| ------------------------ | ------------------------------------------------------- |
+| `manifest.json` version  | `"2.3.1"` (base version, **no suffix**)                 |
+| `CHANGELOG.md` heading   | `## [2.3.1] - YYYY-MM-DD` (base version, **no suffix**) |
+| `README.md` "What's New" | `## What's New in v2.3.1` (base version)                |
+| Git tag                  | `v2.3.1-beta.1` (**beta suffix lives only on the tag**) |
 
 The release workflow strips the suffix from the tag (`sed 's/-.*//'`) to get `BASE_VERSION=2.3.1`, then validates manifest/README/CHANGELOG against that base. If you put `-beta.1` in the CHANGELOG heading, the workflow grep for `[2.3.1]` will fail.
 
@@ -168,7 +202,7 @@ make version-patch   # or version-minor / version-major
 git add custom_components/melcloudhome/manifest.json CHANGELOG.md README.md
 git commit -m "chore: prepare v2.3.1-beta.1 release"
 git push -u origin chore/release-v2.3.1-beta.1
-gh pr create --title "Release v2.3.1-beta.1" --body "Beta release for community testing"
+gh pr create --title "Release v2.3.1-beta.1" --body-file /tmp/release-pr.md  # see "Release PR body"
 gh pr merge --squash
 
 # 6. Tag and push (the ONLY place beta suffix appears)
@@ -216,7 +250,7 @@ git checkout -b chore/release-v2.3.1
 git add CHANGELOG.md README.md
 git commit -m "chore: update CHANGELOG and README for v2.3.1 stable release"
 git push -u origin chore/release-v2.3.1
-gh pr create --title "Release v2.3.1" --body "Graduate beta to stable"
+gh pr create --title "Release v2.3.1" --body-file /tmp/release-pr.md  # see "Release PR body"
 gh pr merge --squash
 
 # 5. Tag stable
@@ -250,6 +284,15 @@ Discussions don't have a `gh` CLI command; use the GraphQL API. Repository/categ
 
 ## Upgrade
 
+**Home Assistant 2026.11 and later (Marketplace):**
+
+1. Open Settings → Marketplace → **Installed** → MELCloud Home
+2. Click the three-dot menu (top right) → **Install another version**
+3. Select **v2.3.1** and click **Update**
+4. Restart Home Assistant: in Settings, click the **Restart required for MELCloud Home** repair, then **Restart**
+
+**Home Assistant 2026.10 and earlier (HACS):**
+
 1. Open HACS → Integrations → MELCloud Home
 2. Click the three-dot menu (top right) → **Redownload**
 3. Click **Download**
@@ -272,7 +315,7 @@ For a beta that fixes a specific reported issue, post a comment on that issue po
 
 - **Don't claim "resolved"** — users on stable are still affected until stable graduation
 - **Don't use internal terminology** — describe the change in user terms (e.g. "mobile app API" not "BFF")
-- **Include HACS install steps inline** — most users don't know how to install a specific beta version
+- **Include Marketplace and HACS install steps inline** — most users don't know how to install a specific beta version
 - **Acknowledge that waiting for stable is valid** — some users won't want to run a beta
 
 **Template:**
@@ -281,9 +324,18 @@ For a beta that fixes a specific reported issue, post a comment on that issue po
 **Update: fix available in v2.3.1-beta.1**
 
 [One sentence describing the fix in user-facing terms].
-This is available now as a beta release via HACS.
+This is available now as a beta release.
 
-If you're comfortable running a beta, upgrade via HACS — no reconfiguration needed, your existing setup will migrate automatically on restart.
+If you're comfortable running a beta, upgrade as below. No reconfiguration is needed: your existing setup migrates automatically on restart.
+
+**Home Assistant 2026.11 and later (Marketplace):**
+
+1. Open Settings → Marketplace → **Installed** → MELCloud Home
+2. Click the three-dot menu (top right) → **Install another version**
+3. Select **v2.3.1-beta.1** (marked Pre-release) and click **Update**
+4. Restart Home Assistant: in Settings, click the **Restart required for MELCloud Home** repair, then **Restart**
+
+**Home Assistant 2026.10 and earlier (HACS):**
 
 1. Open HACS → Integrations → MELCloud Home
 2. Click the three-dot menu (top right) → **Redownload**

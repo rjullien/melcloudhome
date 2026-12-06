@@ -10,6 +10,7 @@ from .conftest import (
     create_mock_ata_building,
     create_mock_ata_unit,
     create_mock_ata_user_context,
+    entity_id_for,
     setup_ata_integration_custom,
 )
 
@@ -69,6 +70,8 @@ async def test_climate_hvac_action(
     context = create_mock_ata_user_context([create_mock_ata_building(units=[unit])])
     await setup_ata_integration_custom(hass, context)
 
-    state = hass.states.get("climate.melcloudhome_a1b2_9abc_climate")
+    state = hass.states.get(
+        entity_id_for(hass, ("climate", "a1b2c3d4-5678-9abc-def0-123456789abc"))
+    )
     assert state is not None
     assert state.attributes["hvac_action"] == expected

@@ -112,15 +112,15 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
 
       - name: Set up Python
-        run: uv python install 3.12
+        run: uv python install 3.14
 
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --python 3.14
 
       - name: Format check
         run: make format-check
@@ -133,6 +133,9 @@ jobs:
 
       - name: Run all tests (identical to local)
         run: make test
+
+      - name: Run integration tests on the hacs.json HA floor
+        run: make test-integration-floor
 
   release:
     name: Create GitHub Release
@@ -170,9 +173,9 @@ jobs:
       - name: Create GitHub Release
         run: |
           if [ "${NEEDS_VALIDATE_OUTPUTS_PRERELEASE}" == "true" ]; then
-            gh release create "${GITHUB_REF_NAME}" --notes-file release_notes.txt --prerelease
+            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file release_notes.txt --prerelease
           else
-            gh release create "${GITHUB_REF_NAME}" --notes-file release_notes.txt
+            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file release_notes.txt
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

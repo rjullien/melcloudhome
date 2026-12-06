@@ -48,8 +48,8 @@ class ATWClimateBase(
     """
 
     _attr_has_entity_name = True
-    _attr_translation_key = "melcloudhome"  # For preset mode translations
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_translation_key = "zone"  # Name "Zone {zone}" and preset translations
+    _attr_native_temperature_unit = _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = ATW_TEMP_MIN_ZONE
     _attr_max_temp = ATW_TEMP_MAX_ZONE
 
@@ -74,11 +74,10 @@ class ATWClimateBase(
             hvac_modes.append(HVACMode.COOL)
         self._attr_hvac_modes = hvac_modes
 
-        # Short entity name (device name provides UUID prefix)
-        self._attr_name = f"Zone {zone_number}"
+        self._attr_translation_placeholders = {"zone": str(zone_number)}
 
         # Device info using shared helper (groups with water_heater/sensors)
-        self._attr_device_info = create_device_info(unit, building)
+        self._attr_device_info = create_device_info(unit)
 
         # Supported features
         self._attr_supported_features = (
@@ -94,12 +93,12 @@ class ATWClimateBase(
 
     @property
     @abstractmethod
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return current room temperature for this zone."""
 
     @property
     @abstractmethod
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return target temperature for this zone."""
 
     @abstractmethod
@@ -329,16 +328,20 @@ class ATWClimateZone1(ATWClimateBase):
         return device.operation_mode_zone1 if device else None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return current Zone 1 room temperature."""
         device = self.get_device()
         return device.room_temperature_zone1 if device else None
 
+    current_temperature = native_current_temperature  # ponytail: pre-2026.11 HA reads this; drop when hacs.json floor >= 2026.11
+
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return target Zone 1 temperature."""
         device = self.get_device()
         return device.set_temperature_zone1 if device else None
+
+    target_temperature = native_target_temperature  # ponytail: pre-2026.11 HA reads this; drop when hacs.json floor >= 2026.11
 
     async def _async_set_zone_temperature(self, temperature: float) -> None:
         """Set Zone 1 temperature."""
@@ -387,16 +390,20 @@ class ATWClimateZone2(ATWClimateBase):
         return device.operation_mode_zone2 if device else None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return current Zone 2 room temperature."""
         device = self.get_device()
         return device.room_temperature_zone2 if device else None
 
+    current_temperature = native_current_temperature  # ponytail: pre-2026.11 HA reads this; drop when hacs.json floor >= 2026.11
+
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return target Zone 2 temperature."""
         device = self.get_device()
         return device.set_temperature_zone2 if device else None
+
+    target_temperature = native_target_temperature  # ponytail: pre-2026.11 HA reads this; drop when hacs.json floor >= 2026.11
 
     async def _async_set_zone_temperature(self, temperature: float) -> None:
         """Set Zone 2 temperature."""

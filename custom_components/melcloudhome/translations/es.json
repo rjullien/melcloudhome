@@ -57,13 +57,6 @@
     "climate": {
       "melcloudhome": {
         "state_attributes": {
-          "preset_mode": {
-            "state": {
-              "room": "Habitación",
-              "flow": "Flujo",
-              "curve": "Curva"
-            }
-          },
           "fan_mode": {
             "state": {
               "auto": "Auto",
@@ -94,6 +87,18 @@
               "centre": "Centro",
               "rightcentre": "Centro derecha",
               "right": "Derecha"
+            }
+          }
+        }
+      },
+      "zone": {
+        "name": "Zona {zone}",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "room": "Habitación",
+              "flow": "Flujo",
+              "curve": "Curva"
             }
           }
         }
@@ -227,6 +232,7 @@
     },
     "fan": {
       "melcloudhome": {
+        "name": "Ventilador del aire acondicionado",
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -234,6 +240,16 @@
             }
           }
         }
+      }
+    },
+    "switch": {
+      "system_power": {
+        "name": "Encendido del sistema"
+      }
+    },
+    "water_heater": {
+      "tank": {
+        "name": "Depósito"
       }
     }
   },

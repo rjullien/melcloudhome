@@ -2,6 +2,7 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/release/andrew-blake/melcloudhome.svg)](https://github.com/andrew-blake/melcloudhome/releases)
+[![Installs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.melcloudhome.total&label=installs&color=41BDF5)](https://analytics.home-assistant.io/custom_integrations.json)
 ![License](https://img.shields.io/github/license/andrew-blake/melcloudhome.svg)
 [![Test](https://github.com/andrew-blake/melcloudhome/workflows/Test/badge.svg)](https://github.com/andrew-blake/melcloudhome/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/andrew-blake/melcloudhome/graph/badge.svg?token=WW97CHORNS)](https://codecov.io/gh/andrew-blake/melcloudhome)
@@ -10,11 +11,17 @@
 
 Home Assistant custom integration for **MELCloud Home**.
 
-## What's New in v2.6.3.1
+## What's New in v2.7.0.1
 
-This fork merges upstream v2.6.3 and retains its per-unit connection, standby, cloud schedule, vane and error-code diagnostics. Fork versions follow `X.Y.Z.N`: the upstream release plus a fork revision starting at 1.
+This fork merges upstream v2.7.0 and retains its per-unit connection, standby, cloud schedule, vane and error-code diagnostics, plus its HVAC action semantics for Automatic mode and standby. Fork versions follow `X.Y.Z.N`: the upstream release plus a fork revision starting at 1.
 
-**Heat pump flow and return temperatures keep updating.** On some heat pumps, the flow and return temperature sensors could stop updating for hours while the heat pump was running. The timing of a heat pump's readings can drift through the day. While the readings landed exactly on the minute, the integration mistook them for filler points that MELCloud adds to its charts and ignored them. Outdoor temperature on heat pumps and air conditioners uses the same check and gets the same fix. Reported and tested by Pipazoid in [#394](https://github.com/andrew-blake/melcloudhome/issues/394).
+**Entity names set before Home Assistant 2026.11 are kept.** Home Assistant 2026.11 puts the device name in front of entity names, and saves the earlier name of any renamed entity. Earlier versions of this integration made Home Assistant forget those saved names when it first starts on 2026.11 ([#403](https://github.com/andrew-blake/melcloudhome/issues/403)). Install this version before upgrading Home Assistant to 2026.11. Names already forgotten can't be brought back.
+
+**New devices are named after the unit in the MELCloud Home account.** Home Assistant builds their entity IDs from the chosen area, the device name and the entity name. Existing entity IDs don't change, so automations keep working.
+
+**Some default labels change.** An air conditioner's climate entity now shows the device's name. The A/C fan and the heat pump's system power switch, tank and zones are named in the Home Assistant language.
+
+**Outdoor temperature on air-to-air units updates again.** On 30 November 2026 MELCloud changed the report this temperature is read from. The sensor stopped updating, then showed `unknown` once Home Assistant restarted ([#423](https://github.com/andrew-blake/melcloudhome/issues/423)). An idle unit's reading can be from the previous day. The `last_reading` attribute shows when it was taken.
 
 **Outdoor temperature on air-to-air units updates again.** On 30 November 2026 MELCloud changed the report this temperature is read from. The sensor stopped updating, then showed `unknown` once Home Assistant restarted ([#423](https://github.com/andrew-blake/melcloudhome/issues/423)). An idle unit's reading can be from the previous day. The `last_reading` attribute shows when it was taken.
 
@@ -74,11 +81,14 @@ For tested controller models and capability details, see [SUPPORTED_DEVICES.md](
 
 ## Installation
 
-### HACS (Recommended)
+### Marketplace or HACS (Recommended)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andrew-blake&repository=melcloudhome&category=integration)
 
-Or manually: open HACS, search for "MELCloud Home", click "Download", and restart Home Assistant.
+Or manually:
+
+- **Home Assistant 2026.11 and later:** open Settings → Marketplace → **Browse**, search for "MELCloud Home", click **Install**, then **Set up**.
+- **Home Assistant 2026.10 and earlier:** open HACS, search for "MELCloud Home", click **Download**, and restart Home Assistant.
 
 ### Manual Installation
 
@@ -106,15 +116,23 @@ The "Real-time updates" sensor (under the MELCloud Home service device, Diagnost
 
 ## Important Notes
 
-### Stable Entity IDs
+### Device Names and Entity IDs
 
-This integration uses **UUID-based entity IDs** to ensure automations never break when device names change. Entity IDs follow the format `{domain}.melcloudhome_{short_id}_{entity_name}` where `short_id` is derived from the device UUID.
+New devices are named after the unit in your MELCloud Home account, for example "Living Room AC". Devices added by earlier versions keep their name, your label and their area.
 
-**Device names** are set to friendly names from your MELCloud Home account (e.g., "Living Room").
+The name is set once, when the device is created: renaming a unit in the MELCloud Home app doesn't rename its device in Home Assistant.
 
-**⚠️ Warning:** If you delete entities and use the "Recreate entity IDs" option, entity IDs will change to name-based IDs (e.g., `climate.living_room_climate`), breaking automations. To preserve IDs, delete and re-add the integration instead.
+Home Assistant builds each new entity ID from the area, the device name and the entity name, following your entity ID setting. A fresh install with no areas gets IDs such as `climate.living_room_ac` and `water_heater.heat_pump_tank`. If two units in different buildings share a name, the second gets a `_2` suffix; rename one of them to tell them apart.
 
-See [docs/entities.md](docs/entities.md) for complete entity ID reference.
+If you use areas, rename each device to what it is (for example "Air conditioner") when you pick its area in the setup dialog; [docs/entities.md](docs/entities.md#a-unit-named-after-its-room) explains why and lists the fixes for later.
+
+Existing entity IDs never change, so automations keep working. To find a unit's entities, open its device page.
+
+Each device's serial number is its short ID, such as `melcloudhome_0efc_76db`. It identifies the unit and matches the entity IDs of installs set up by earlier versions.
+
+**Recreate entity IDs:** the ↻ option proposes Home Assistant's own ID, built from the current device name and label. A recreated ID can differ from the old one, so update any automation that uses it.
+
+See [docs/entities.md](docs/entities.md) for the full entity reference.
 
 ## Entities
 
@@ -137,7 +155,7 @@ The integration creates the following entities for each device:
 
 *Energy monitoring auto-detected from device capabilities
 
-**Complete entity reference:** See [docs/entities.md](docs/entities.md) for detailed entity IDs, control options, and configuration examples.
+**Complete entity reference:** See [docs/entities.md](docs/entities.md) for entity names, control options, and configuration examples.
 
 **Apple HomeKit:** See [docs/homekit.md](docs/homekit.md) for what the fan entity looks like in the Home app, how to get it bridged, and the behaviour that surprises people.
 
