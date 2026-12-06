@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.3.2] - 2026-12-06
+
+### Fixed
+
+- **Outdoor temperature on air-to-air units updates again.** On 30 November 2026 MELCloud changed the report the integration reads this temperature from: it now answers the integration's old request with HTTP 500 and returns a different format. After the change the sensor stopped updating and showed `unknown` once Home Assistant restarted. Because a unit reports outdoor temperature only while it runs, an idle unit's reading can be from the previous day. The sensor's `last_reading` attribute shows when the reading was taken. Backport of the upstream fix (#424, for #423) onto the 2.6.3 fork base — the full upstream 2.7.0 sync follows separately. (fork)
+
 ## [2.6.3.1] - 2026-11-15
 
 ### Changed
