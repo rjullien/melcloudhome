@@ -37,7 +37,7 @@ class ATAClimate(ATAEntityBase, ClimateEntity):  # type: ignore[misc]
 
     _attr_has_entity_name = True  # Use device name + entity name pattern
     _attr_translation_key = "melcloudhome"  # For icon translations
-    _attr_temperature_unit = "°C"
+    _attr_native_temperature_unit = _attr_temperature_unit = "°C"
     _attr_max_temp = TEMP_MAX_HEAT
 
     def __init__(
@@ -54,11 +54,12 @@ class ATAClimate(ATAEntityBase, ClimateEntity):  # type: ignore[misc]
         self._attr_unique_id = unit.id
         self._entry = entry
 
-        # Short entity name (device name provides UUID prefix)
-        self._attr_name = "Climate"
+        # HA's has-entity-name rule: "The main feature of a device gets the
+        # name None, so it takes the name of the device itself."
+        self._attr_name = None
 
         # Device info using shared helper
-        self._attr_device_info = create_device_info(unit, building)
+        self._attr_device_info = create_device_info(unit)
 
         # HVAC modes
         self._attr_hvac_modes = [
@@ -101,6 +102,7 @@ class ATAClimate(ATAEntityBase, ClimateEntity):  # type: ignore[misc]
         Heat/Cool use temperature hysteresis (±0.5°C). Automatic does not
         guess heat vs cool from room vs setpoint (no actual-mode field in
         captured settings); InStandbyMode maps to PREHEATING for Heat/Auto.
+        The inference machinery lives in HVACActionDeterminer.
 
         Note: This is polling-based with 60s updates, so may not reflect
         real-time device behavior.
@@ -119,10 +121,12 @@ class ATAClimate(ATAEntityBase, ClimateEntity):  # type: ignore[misc]
         return {"in_standby_mode": device.in_standby_mode}
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         device = self.get_device()
         return device.room_temperature if device else None
+
+    current_temperature = native_current_temperature  # ponytail: pre-2026.11 HA reads this; drop when hacs.json floor >= 2026.11
 
     @property
     def target_temperature_step(self) -> float:
@@ -138,10 +142,12 @@ class ATAClimate(ATAEntityBase, ClimateEntity):  # type: ignore[misc]
         return 1.0  # Safe default
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the target temperature."""
         device = self.get_device()
         return device.set_temperature if device else None
+
+    target_temperature = native_target_temperature  # ponytail: pre-2026.11 HA reads this; drop when hacs.json floor >= 2026.11
 
     @property
     def fan_mode(self) -> str | None:

@@ -19,6 +19,8 @@ from .conftest import (
     create_mock_ata_building,
     create_mock_ata_unit,
     create_mock_ata_user_context,
+    entity_id_for,
+    find_entity_id,
     setup_ata_integration_custom,
 )
 
@@ -29,13 +31,27 @@ async def test_binary_sensor_entity_creation(hass: HomeAssistant) -> None:
     mock_context = create_mock_ata_user_context()
     await setup_ata_integration_custom(hass, mock_context)
 
-    error_state = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_error_state")
-    connection_state = hass.states.get(
-        "binary_sensor.melcloudhome_a1b2_9abc_connection_state"
+    error_state = hass.states.get(
+        entity_id_for(
+            hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_state")
+        )
     )
-    standby = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_standby")
+    connection_state = hass.states.get(
+        entity_id_for(
+            hass,
+            ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_connection_state"),
+        )
+    )
+    standby = hass.states.get(
+        entity_id_for(
+            hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_standby")
+        )
+    )
     cloud_schedule = hass.states.get(
-        "binary_sensor.melcloudhome_a1b2_9abc_cloud_schedule_active"
+        entity_id_for(
+            hass,
+            ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_cloud_schedule"),
+        )
     )
 
     assert error_state is not None
@@ -64,7 +80,9 @@ async def test_error_state_sensor_reflects_unit_status(hass: HomeAssistant) -> N
     )
     _, mock_client = await setup_ata_integration_custom(hass, mock_context)
 
-    error_sensor_id = "binary_sensor.melcloudhome_a1b2_9abc_error_state"
+    error_sensor_id = entity_id_for(
+        hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_state")
+    )
     assert hass.states.get(error_sensor_id).state == STATE_ON  # ON = problem exists
 
     # Update to no-error state and refresh
@@ -91,7 +109,11 @@ async def test_error_state_sensor_exposes_error_code(hass: HomeAssistant) -> Non
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    error_state = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_error_state")
+    error_state = hass.states.get(
+        entity_id_for(
+            hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_state")
+        )
+    )
     assert error_state.state == STATE_ON
     assert error_state.attributes["error_code"] == "E6"
 
@@ -104,7 +126,11 @@ async def test_error_state_sensor_error_code_none_when_no_error(
     mock_context = create_mock_ata_user_context()
     await setup_ata_integration_custom(hass, mock_context)
 
-    error_state = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_error_state")
+    error_state = hass.states.get(
+        entity_id_for(
+            hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_state")
+        )
+    )
     assert error_state.state == STATE_OFF
     assert error_state.attributes["error_code"] is None
 
@@ -135,7 +161,9 @@ async def test_connection_state_sensor_reflects_unit_is_connected(
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    connection_sensor_id = "binary_sensor.melcloudhome_a1b2_9abc_connection_state"
+    connection_sensor_id = entity_id_for(
+        hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_connection_state")
+    )
     state = hass.states.get(connection_sensor_id)
     assert state is not None
     assert state.state == expected_state
@@ -163,12 +191,22 @@ async def test_standby_and_cloud_schedule_sensors(hass: HomeAssistant) -> None:
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    standby = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_standby")
+    standby = hass.states.get(
+        entity_id_for(
+            hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_standby")
+        )
+    )
     schedule = hass.states.get(
-        "binary_sensor.melcloudhome_a1b2_9abc_cloud_schedule_active"
+        entity_id_for(
+            hass,
+            ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_cloud_schedule"),
+        )
     )
     connection = hass.states.get(
-        "binary_sensor.melcloudhome_a1b2_9abc_connection_state"
+        entity_id_for(
+            hass,
+            ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_connection_state"),
+        )
     )
     assert standby is not None and standby.state == STATE_ON
     assert schedule is not None and schedule.state == STATE_ON
@@ -194,7 +232,9 @@ async def test_connection_state_updates_when_unit_disconnects(
     with caplog.at_level("INFO"):
         _, mock_client = await setup_ata_integration_custom(hass, mock_context)
 
-    connection_sensor_id = "binary_sensor.melcloudhome_a1b2_9abc_connection_state"
+    connection_sensor_id = entity_id_for(
+        hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_connection_state")
+    )
     assert hass.states.get(connection_sensor_id).state == STATE_ON
     assert any(
         "MELCloud link: isConnected=True" in record.getMessage()
@@ -270,7 +310,9 @@ async def test_error_sensor_unavailable_when_coordinator_fails(
     mock_context = create_mock_ata_user_context()
     _, mock_client = await setup_ata_integration_custom(hass, mock_context)
 
-    error_sensor_id = "binary_sensor.melcloudhome_a1b2_9abc_error_state"
+    error_sensor_id = entity_id_for(
+        hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_error_state")
+    )
     assert hass.states.get(error_sensor_id).state != "unavailable"
 
     from custom_components.melcloudhome.api.exceptions import ApiError
@@ -302,7 +344,9 @@ async def test_connection_sensor_keeps_last_unit_state_when_cloud_fails(
         await hass.services.async_call(DOMAIN, "force_refresh", {}, blocking=True)
         await hass.async_block_till_done()
 
-    connection_sensor_id = "binary_sensor.melcloudhome_a1b2_9abc_connection_state"
+    connection_sensor_id = entity_id_for(
+        hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_connection_state")
+    )
     connection_state = hass.states.get(connection_sensor_id)
     assert connection_state is not None
     # Last known unit link was connected; cloud outage is not the unit link.
@@ -337,14 +381,19 @@ async def test_frost_protection_created_when_api_reports_object(
     await setup_ata_integration_custom(hass, mock_context)
 
     with_frost_state = hass.states.get(
-        "binary_sensor.melcloudhome_aaaa_9999_frost_protection"
+        entity_id_for(
+            hass,
+            ("binary_sensor", "aaaa1234-5678-9abc-def0-123456789999_frost_protection"),
+        )
     )
-    without_frost_state = hass.states.get(
-        "binary_sensor.melcloudhome_bbbb_8888_frost_protection"
-    )
-
     assert with_frost_state is not None
-    assert without_frost_state is None
+    assert (
+        find_entity_id(
+            hass,
+            ("binary_sensor", "bbbb1234-5678-9abc-def0-123456788888_frost_protection"),
+        )
+        is None
+    )
 
 
 @pytest.mark.asyncio
@@ -378,7 +427,15 @@ async def test_protection_mode_state_reflects_enabled_flag(
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_overheat_protection")
+    state = hass.states.get(
+        entity_id_for(
+            hass,
+            (
+                "binary_sensor",
+                "a1b2c3d4-5678-9abc-def0-123456789abc_overheat_protection",
+            ),
+        )
+    )
     assert state is not None
     assert state.state == expected_state
 
@@ -400,7 +457,12 @@ async def test_protection_mode_active_attribute_exposed(hass: HomeAssistant) -> 
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_frost_protection")
+    state = hass.states.get(
+        entity_id_for(
+            hass,
+            ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_frost_protection"),
+        )
+    )
     assert state is not None
     assert state.state == STATE_ON
     assert state.attributes["active"] is False
@@ -427,7 +489,11 @@ async def test_holiday_mode_active_attribute_exposed(hass: HomeAssistant) -> Non
     )
     await setup_ata_integration_custom(hass, mock_context)
 
-    state = hass.states.get("binary_sensor.melcloudhome_a1b2_9abc_holiday_mode")
+    state = hass.states.get(
+        entity_id_for(
+            hass, ("binary_sensor", "a1b2c3d4-5678-9abc-def0-123456789abc_holiday_mode")
+        )
+    )
     assert state is not None
     assert state.attributes["active"] is True
     assert "start_date" not in state.attributes
